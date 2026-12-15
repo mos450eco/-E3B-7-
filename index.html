@@ -63,6 +63,7 @@
         
         <div class="month-filter-row">
           <span class="filter-label">月別で絞り込み:</span>
+          <button class="month-btn" onclick="renderLogs('month', '12')">12月</button>
           <button class="month-btn" onclick="renderLogs('month', '11')">11月</button>
           <button class="month-btn" onclick="renderLogs('month', '10')">10月</button>
           <button class="month-btn" onclick="renderLogs('month', '09')">9月</button>
@@ -73,6 +74,12 @@
 
         <hr class="menu-divider">
 
+        <div class="month-group">
+          <div class="month-label">12月の日付</div>
+          <div class="date-tags">
+            <button onclick="renderLogs('date', '2026-12-04')">12/04</button>
+          </div>
+        </div>
         <div class="month-group">
           <div class="month-label">11月の日付</div>
           <div class="date-tags">
@@ -262,8 +269,36 @@
   </div>
 
   <script>
-    // 活動記録データ（4月24日〜11月27日 全15回）
+    // 活動記録データ（4月24日〜12月4日 全16回）
     let activityData = [
+      { 
+        id: 16, 
+        date: '2026-12-04', 
+        displayDate: '2026.12.04 (金)', 
+        month: '12', 
+        title: '第16回', 
+        desc: `★今日の役割
+
+Cherry：プログラムの調整・実装
+Fire：これまでのGitHubのまとめ
+Slope：ロボットの目の動作の試行錯誤
+Sugar：校内案内アプリの開発補助
+Soil：発表用スライドの制作
+Sea：校内案内アプリの更新
+
+★今日やったこと
+
+・2学期最後の課題研究として、ロボット制御用プログラムの調整および実装を進めました。
+・これまでの活動内容やデータを整理し、GitHubのまとめ作業を行いました。
+・ロボットの目の動作について、安定して動くよう試行錯誤を行いました。
+・校内案内アプリの更新および開発補助作業を進めました。
+・発表会に向けたスライドの制作を進めました。
+
+★課題
+
+・プログラム、ロボットの目の機構、案内アプリ、外装（ぬいぐるみ）を統合し、実機での最終動作確認を行うこと
+・制作した発表用スライドを完成させ、3学期の発表会に向けてプレゼンテーションの練習を行うこと` 
+      },
       { 
         id: 15, 
         date: '2026-11-27', 
