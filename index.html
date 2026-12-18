@@ -269,6 +269,9 @@
   </div>
 
   <script>
+    // ★ Googleスプレッドシート連携（GASウェブアプリのURL）
+    const GAS_API_URL = 'https://script.google.com/a/macros/ichiko.ed.jp/s/AKfycbxpVPYJ1Wm5Dm56qQFU32V-gvdk0H_OHkuExTo6OtJ2rnh-RsgMGUyf83IH4ePI-xNx/exec';
+
     // 活動記録データ（4月24日〜12月4日 全16回）
     let activityData = [
       { 
@@ -739,38 +742,36 @@ Sea：市工の魅力調べ
       }
     ];
 
-    // 初期サンプル課題データ
-    const defaultTaskData = [
-      {
-        id: 1,
-        title: 'プログラムが動かない',
-        desc: 'マイコンとセンサーの通信部分でエラーが発生してデータが取得できない。',
-        status: 'solved',
-        appends: [
-          { id: 1, date: '2026/10/02', text: '配線とピン番号を再確認したら直った！動いたよ！' }
-        ]
-      }
-    ];
-
-    // ローカルストレージからデータを読み込む
-    const STORAGE_KEY = 'e3b_7han_tasks_v1';
+    // 課題データ（GASから読み込み）
     let taskData = [];
 
-    function loadTasks() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          taskData = JSON.parse(saved);
-        } catch (e) {
-          taskData = [...defaultTaskData];
-        }
-      } else {
-        taskData = [...defaultTaskData];
+    // スプレッドシート（GAS）からデータを読み込む
+    async function loadTasks() {
+      const container = document.getElementById('taskList');
+      container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">課題データを読み込み中...</p>';
+      try {
+        const res = await fetch(GAS_API_URL);
+        if (!res.ok) throw new Error('通信エラー');
+        const data = await res.json();
+        taskData = Array.isArray(data) ? data.reverse() : [];
+        renderTasks();
+      } catch (e) {
+        container.innerHTML = '<p style="text-align:center; color:#ff4d4f; padding:24px;">読み込みに失敗しました。スプレッドシート（GAS）の公開設定を確認してください。</p>';
       }
     }
 
-    function saveTasks() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(taskData));
+    // スプレッドシート（GAS）へ変更を送る
+    async function syncToSheet(payload) {
+      try {
+        await fetch(GAS_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('保存エラー:', e);
+      }
     }
 
     // 表紙から閲覧開始
@@ -837,13 +838,18 @@ Sea：市工の魅力調べ
 
       const filtered = taskData.filter(t => currentFilter === 'all' || t.status === currentFilter);
 
+      if (filtered.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">表示できる課題がまだありません。「＋ 課題を追加」から追加してね！</p>';
+        return;
+      }
+
       filtered.forEach(task => {
         const card = document.createElement('article');
         card.className = 'task-card';
         card.setAttribute('data-status', task.status);
 
         let appendsHtml = '';
-        task.appends.forEach((app, index) => {
+        (task.appends || []).forEach((app, index) => {
           appendsHtml += `
             <div class="append-item">
               <span class="append-tag">追記 ${index + 1}</span>
@@ -863,7 +869,7 @@ Sea：市工の魅力調べ
 
         card.innerHTML = `
           <div class="card-header">
-            <span class="status-stamp stamp-${task.status}">${statusMap[task.status]}</span>
+            <span class="status-stamp stamp-${task.status}">${statusMap[task.status] || '未解決'}</span>
             <button class="delete-btn" onclick="startDeleteProcess(event, 'task', ${task.id})">🗑️ 削除</button>
           </div>
           <h3 class="task-title">${escapeHtml(task.title)}</h3>
@@ -897,7 +903,7 @@ Sea：市工の魅力調べ
       document.getElementById('newDesc').value = '';
     }
 
-    function createNewTask() {
+    async function createNewTask() {
       const title = document.getElementById('newTitle').value.trim();
       const desc = document.getElementById('newDesc').value.trim();
       if (!title) return alert("タイトルを入力してください！");
@@ -911,9 +917,9 @@ Sea：市工の魅力調べ
       };
 
       taskData.unshift(newTask);
-      saveTasks();
       renderTasks();
       closeTaskModal();
+      await syncToSheet({ action: 'add', task: newTask });
     }
 
     // モーダル制御（追記追加）
@@ -927,21 +933,24 @@ Sea：市工の魅力調べ
       document.getElementById('newAppendText').value = '';
       currentTaskForAppend = null;
     }
-    function submitAppend() {
+    async function submitAppend() {
       const text = document.getElementById('newAppendText').value.trim();
       if (!text) return alert("追記内容を入力してください！");
 
       const task = taskData.find(t => t.id === currentTaskForAppend);
       if (task) {
+        if (!task.appends) task.appends = [];
         task.appends.push({
           id: Date.now(),
           date: getTodayString(),
           text: text
         });
-        saveTasks();
         renderTasks();
+        closeAppendModal();
+        await syncToSheet({ action: 'update', task: task });
+      } else {
+        closeAppendModal();
       }
-      closeAppendModal();
     }
 
     // パスワード付きステータス変更モーダル制御
@@ -960,15 +969,17 @@ Sea：市工の魅力調べ
       document.getElementById('statusModal').classList.remove('active');
       pendingStatusChange = null;
     }
-    function confirmStatusChange() {
+    async function confirmStatusChange() {
       const pass = document.getElementById('statusPasswordInput').value.trim();
       if (pass === '3737') {
         if (pendingStatusChange) {
           const task = taskData.find(t => t.id === pendingStatusChange.taskId);
           if (task) {
             task.status = pendingStatusChange.newStatus;
-            saveTasks();
             renderTasks();
+            closeStatusModal();
+            await syncToSheet({ action: 'update', task: task });
+            return;
           }
         }
         closeStatusModal();
@@ -1001,7 +1012,7 @@ Sea：市工の魅力調べ
       deleteStep = 1;
     }
 
-    function handleDeleteStep() {
+    async function handleDeleteStep() {
       if (deleteStep === 1) {
         deleteStep = 2;
         document.getElementById('deleteStepTitle').textContent = "本当にいいですか？";
@@ -1014,17 +1025,23 @@ Sea：市工の魅力調べ
       } else if (deleteStep === 3) {
         const inputPass = document.getElementById('deletePasswordInput').value.trim();
         if (inputPass === '3737') {
-          if (deleteTarget.type === 'task') {
-            taskData = taskData.filter(t => t.id !== deleteTarget.id);
-          } else if (deleteTarget.type === 'append') {
-            const task = taskData.find(t => t.id === deleteTarget.id);
+          const target = { ...deleteTarget };
+          if (target.type === 'task') {
+            taskData = taskData.filter(t => t.id !== target.id);
+            renderTasks();
+            closeDeleteModal();
+            await syncToSheet({ action: 'delete', id: target.id });
+          } else if (target.type === 'append') {
+            const task = taskData.find(t => t.id === target.id);
             if (task) {
-              task.appends = task.appends.filter(ap => ap.id !== deleteTarget.appendId);
+              task.appends = (task.appends || []).filter(ap => ap.id !== target.appendId);
+              renderTasks();
+              closeDeleteModal();
+              await syncToSheet({ action: 'update', task: task });
+            } else {
+              closeDeleteModal();
             }
           }
-          saveTasks();
-          renderTasks();
-          closeDeleteModal();
         } else {
           document.getElementById('passwordError').style.display = 'block';
         }
@@ -1083,13 +1100,12 @@ Sea：市工の魅力調べ
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      loadTasks();
       renderLogs('all');
-      renderTasks();
+      loadTasks();
     });
   </script>
 </body>
