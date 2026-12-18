@@ -270,7 +270,7 @@
   </div>
 
   <script>
-    // ★ Googleスプレッドシート連携（新しいJSONP対応GASのURL：ドメイン部分を削除済み）
+    // ★ Googleスプレッドシート連携（個人用GASのURL）
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxjkyKQ3OqqARx3Bt_FQT6PXI6NBcgEBB0ZPEutkYxcldsKVz4JVxTtgiMH9Evtfy0EiA/exec';
 
     // 活動記録データ（4月24日〜12月4日 全16回）
@@ -746,11 +746,28 @@ Sea：市工の魅力調べ
     // 課題データ（GASから読み込み）
     let taskData = [];
 
-    // スプレッドシート（GAS）からデータを読み込む（JSONP方式：CORS回避）
-    function loadTasks() {
+    // スプレッドシート（GAS）からデータを読み込む（fetch優先＋JSONPフォールバック）
+    async function loadTasks() {
       const container = document.getElementById('taskList');
       container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">課題データを読み込み中...</p>';
 
+      // 1. まずは通常の fetch で取得（マルチアカウント・Androidブラウザで安定）
+      try {
+        const res = await fetch(GAS_API_URL + '?t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          taskData = Array.isArray(data) ? data.reverse() : [];
+          renderTasks();
+          return;
+        }
+      } catch (e) {
+        console.warn('fetch読み込み失敗、JSONPで再試行します:', e);
+      }
+
+      // 2. fetch が失敗した場合のみ JSONP で再試行
       const callbackName = 'gasCallback_' + Date.now();
       const script = document.createElement('script');
 
@@ -762,12 +779,12 @@ Sea：市工の魅力調べ
       };
 
       script.onerror = function() {
-        container.innerHTML = '<p style="text-align:center; color:#ff4d4f; padding:24px;">読み込みに失敗しました。スプレッドシート（GAS）の公開設定を確認してください。</p>';
+        container.innerHTML = '<p style="text-align:center; color:#ff4d4f; padding:24px;">読み込みに失敗しました。時間をおいて再読み込みしてください。</p>';
         delete window[callbackName];
         script.remove();
       };
 
-      script.src = GAS_API_URL + '?callback=' + callbackName;
+      script.src = GAS_API_URL + '?callback=' + callbackName + '&t=' + Date.now();
       document.body.appendChild(script);
     }
 
