@@ -269,8 +269,8 @@
   </div>
 
   <script>
-    // ★ Googleスプレッドシート連携（新しいGASウェブアプリのURL：ドメイン部分を削除済み）
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw4qVQ8bHxcSE4DIsQ5-98wK-DlDQYei8_3A7GrFD0MZJDPykz6kOPA39JW7DS07H2U/exec';
+    // ★ Googleスプレッドシート連携（新しいJSONP対応GASのURL：ドメイン部分を削除済み）
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyx_e0rT_KprZ81IvqAsoTkazQ2E2mjfAjSSXCHjX6WjkoUf29VKiDUuZ-Ac-nxPyI3/exec';
 
     // 活動記録データ（4月24日〜12月4日 全16回）
     let activityData = [
@@ -745,19 +745,29 @@ Sea：市工の魅力調べ
     // 課題データ（GASから読み込み）
     let taskData = [];
 
-    // スプレッドシート（GAS）からデータを読み込む（redirect: 'follow' 追加済み）
-    async function loadTasks() {
+    // スプレッドシート（GAS）からデータを読み込む（JSONP方式：CORS回避）
+    function loadTasks() {
       const container = document.getElementById('taskList');
       container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">課題データを読み込み中...</p>';
-      try {
-        const res = await fetch(GAS_API_URL, { redirect: 'follow' });
-        if (!res.ok) throw new Error('通信エラー');
-        const data = await res.json();
+
+      const callbackName = 'gasCallback_' + Date.now();
+      const script = document.createElement('script');
+
+      window[callbackName] = function(data) {
         taskData = Array.isArray(data) ? data.reverse() : [];
         renderTasks();
-      } catch (e) {
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.onerror = function() {
         container.innerHTML = '<p style="text-align:center; color:#ff4d4f; padding:24px;">読み込みに失敗しました。スプレッドシート（GAS）の公開設定を確認してください。</p>';
-      }
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.src = GAS_API_URL + '?callback=' + callbackName;
+      document.body.appendChild(script);
     }
 
     // スプレッドシート（GAS）へ変更を送る
