@@ -269,8 +269,8 @@
   </div>
 
   <script>
-    // ★ Googleスプレッドシート連携（GASウェブアプリのURL）
-    const GAS_API_URL = 'https://script.google.com/a/macros/ichiko.ed.jp/s/AKfycbxpVPYJ1Wm5Dm56qQFU32V-gvdk0H_OHkuExTo6OtJ2rnh-RsgMGUyf83IH4ePI-xNx/exec';
+    // ★ Googleスプレッドシート連携（GASウェブアプリのURL：ドメイン部分を削除済み）
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxpVPYJ1Wm5Dm56qQFU32V-gvdk0H_OHkuExTo6OtJ2rnh-RsgMGUyf83IH4ePI-xNx/exec';
 
     // 活動記録データ（4月24日〜12月4日 全16回）
     let activityData = [
@@ -745,12 +745,12 @@ Sea：市工の魅力調べ
     // 課題データ（GASから読み込み）
     let taskData = [];
 
-    // スプレッドシート（GAS）からデータを読み込む
+    // スプレッドシート（GAS）からデータを読み込む（redirect: 'follow' 追加済み）
     async function loadTasks() {
       const container = document.getElementById('taskList');
       container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">課題データを読み込み中...</p>';
       try {
-        const res = await fetch(GAS_API_URL);
+        const res = await fetch(GAS_API_URL, { redirect: 'follow' });
         if (!res.ok) throw new Error('通信エラー');
         const data = await res.json();
         taskData = Array.isArray(data) ? data.reverse() : [];
