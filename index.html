@@ -125,28 +125,28 @@
       border-color: #f59e0b;
     }
     /* スマホでのナビボタンの変な改行を防ぐ */
-.top-nav {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.nav-btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding: 8px 10px;
-  font-size: 0.85rem;
-}
+    .top-nav {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .nav-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
 
-/* 放課後カードの「削除」ボタンも1行にする */
-.after-card-header {
-  gap: 8px;
-}
-.after-card-header .delete-btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+    /* 放課後カードの「削除」ボタンも1行にする */
+    .after-card-header {
+      gap: 8px;
+    }
+    .after-card-header .delete-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1026,7 +1026,7 @@ Sea：市工の魅力調べ
 
         card.innerHTML = `
           <div class="after-card-header">
-            <span class="after-date-badge">${escapeHtml(item.date || '')}</span>
+            <span class="after-date-badge">${escapeHtml(formatShortDate(item.date))}</span>
             <button class="delete-btn" onclick="openAfterDeleteModal(${item.id})">🗑️ 削除</button>
           </div>
           <div class="after-members">${memberTags || '<span class="after-member-tag">メンバー未選択</span>'}</div>
@@ -1490,6 +1490,16 @@ Sea：市工の魅力調べ
     function getTodayString() {
       const today = new Date();
       return `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatShortDate(dateVal) {
+      if (!dateVal) return '';
+      const d = new Date(dateVal);
+      if (isNaN(d.getTime())) return String(dateVal);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function escapeHtml(str) {
