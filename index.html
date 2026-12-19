@@ -9,6 +9,122 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* 放課後タブ専用のデザイン（Kadai.cssを壊さずに追加） */
+    .after-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(30, 41, 59, 0.18);
+    }
+    .after-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .after-stat-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fde68a;
+    }
+    .after-stat-count {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .after-add-btn {
+      background: #f59e0b;
+      color: #1e293b;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .after-add-btn:hover {
+      background: #fbbf24;
+      transform: translateY(-1px);
+    }
+    .after-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .after-card {
+      background: #fff;
+      border-left: 5px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .after-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .after-date-badge {
+      background: #1e293b;
+      color: #fde68a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .after-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .after-member-tag {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .after-desc {
+      margin: 0;
+      color: #334155;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+    }
+    .member-select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .member-toggle-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .member-toggle-btn.selected {
+      background: #1e293b;
+      color: #fde68a;
+      border-color: #f59e0b;
+    }
+  </style>
 </head>
 <body>
 
@@ -20,6 +136,7 @@
       </h1>
       <nav class="top-nav">
         <button class="nav-btn active" id="btnActivityNav" onclick="showSection('activity-section', this)">📖 活動記録</button>
+        <button class="nav-btn" onclick="showSection('after-section', this)">🌙 放課後</button>
         <button class="nav-btn" onclick="showSection('task-section', this)">⚠ 課題</button>
         <button class="nav-btn" onclick="showSection('member-section', this)">👥 メンバー</button>
       </nav>
@@ -131,7 +248,21 @@
       <div class="timeline-list" id="activityList"></div>
     </section>
 
-    <!-- 2. 課題セクション -->
+    <!-- 2. 放課後セクション（独立スプレッドシート連携） -->
+    <section id="after-section" class="content-section">
+      <div class="after-hero">
+        <div class="after-stat">
+          <span class="after-stat-label">🔥 放課後活動：計</span>
+          <span class="after-stat-count" id="afterCount">0</span>
+          <span class="after-stat-label">回</span>
+        </div>
+        <button class="after-add-btn" onclick="openAfterModal()">＋ 放課後を記録</button>
+      </div>
+
+      <div class="after-list" id="afterList"></div>
+    </section>
+
+    <!-- 3. 課題セクション（変更なし） -->
     <section id="task-section" class="content-section">
       <div class="controls-bar">
         <div class="filter-group">
@@ -148,7 +279,7 @@
       <div class="task-list" id="taskList"></div>
     </section>
 
-    <!-- 3. メンバーセクション -->
+    <!-- 4. メンバーセクション -->
     <section id="member-section" class="content-section">
       <div class="member-card">
         <h2>👥 E3B 7班 メンバー紹介</h2>
@@ -196,6 +327,53 @@
 
   <!-- TOPへ戻るボタン -->
   <button class="back-to-top-btn" id="backToTopBtn" onclick="scrollToTop()">▲ TOPへ戻る</button>
+
+  <!-- 放課後記録追加モーダル -->
+  <div class="modal-overlay" id="afterModal">
+    <div class="modal-box">
+      <h3>🌙 放課後活動を記録する</h3>
+      <div class="form-item">
+        <label>日付</label>
+        <input type="date" id="afterDateInput">
+      </div>
+      <div class="form-item">
+        <label>参加メンバー（複数選択OK）</label>
+        <div class="member-select-grid" id="memberSelectGrid">
+          <button type="button" class="member-toggle-btn" data-member="cherry" onclick="toggleAfterMember(this)">cherry</button>
+          <button type="button" class="member-toggle-btn" data-member="fire" onclick="toggleAfterMember(this)">fire</button>
+          <button type="button" class="member-toggle-btn" data-member="soil" onclick="toggleAfterMember(this)">soil</button>
+          <button type="button" class="member-toggle-btn" data-member="slope" onclick="toggleAfterMember(this)">slope</button>
+          <button type="button" class="member-toggle-btn" data-member="sugar" onclick="toggleAfterMember(this)">sugar</button>
+          <button type="button" class="member-toggle-btn" data-member="sea" onclick="toggleAfterMember(this)">sea</button>
+        </div>
+      </div>
+      <div class="form-item">
+        <label>今日やったこと・頑張りメモ</label>
+        <textarea id="afterDescInput" rows="4" placeholder="例：16:00〜17:30でロボットの目の配線を調整した！"></textarea>
+      </div>
+      <div class="modal-buttons">
+        <button class="modal-cancel" onclick="closeAfterModal()">キャンセル</button>
+        <button class="modal-submit" onclick="createAfterLog()">追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 放課後削除確認モーダル -->
+  <div class="modal-overlay" id="afterDeleteModal">
+    <div class="modal-box">
+      <h3>放課後記録を削除</h3>
+      <p style="margin-bottom: 12px; color: #666; font-size: 0.9rem;">この記録を削除するにはパスワードを入力してください。</p>
+      <div style="margin-bottom: 16px;">
+        <label style="font-size:0.85rem; font-weight:bold; color:#ff6b6b; display:block; margin-bottom:4px;">パスワード</label>
+        <input type="password" id="afterDeletePasswordInput" placeholder="パスワードを入力">
+        <p id="afterDeletePasswordError" style="color:#ff4d4f; font-size:0.8rem; margin-top:4px; display:none;">パスワードが違います！</p>
+      </div>
+      <div class="modal-buttons">
+        <button class="modal-cancel" onclick="closeAfterDeleteModal()">キャンセル</button>
+        <button class="modal-submit" onclick="confirmAfterDelete()">削除する</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 課題追加モーダル -->
   <div class="modal-overlay" id="taskModal">
@@ -270,8 +448,11 @@
   </div>
 
   <script>
-    // ★ Googleスプレッドシート連携（個人用GASのURL）
+    // ★ Googleスプレッドシート連携（課題用・一切変更なし）
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxjkyKQ3OqqARx3Bt_FQT6PXI6NBcgEBB0ZPEutkYxcldsKVz4JVxTtgiMH9Evtfy0EiA/exec';
+
+    // ★ Googleスプレッドシート連携（放課後活動専用・完全に分離）
+    const AFTER_SCHOOL_API_URL = 'https://script.google.com/macros/s/AKfycbytBFCRhXpTA0pvx5AIb6N_OgxiJ8ddXLM28w5C8Jy7QxkGni9-8py1oFuZLUGoDs7l/exec';
 
     // 活動記録データ（4月24日〜12月4日 全16回）
     let activityData = [
@@ -743,7 +924,168 @@ Sea：市工の魅力調べ
       }
     ];
 
-    // 課題データ（GASから読み込み）
+    // =========================================
+    // 🌙 放課後活動データ & GAS連携（独立管理）
+    // =========================================
+    let afterData = [];
+    let pendingAfterDeleteId = null;
+
+    async function loadAfterLogs() {
+      const container = document.getElementById('afterList');
+      container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">放課後データを読み込み中...</p>';
+
+      try {
+        const res = await fetch(AFTER_SCHOOL_API_URL + '?t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          afterData = Array.isArray(data) ? data.reverse() : [];
+          renderAfterLogs();
+          return;
+        }
+      } catch (e) {
+        console.warn('放課後fetch読み込み失敗、JSONPで再試行します:', e);
+      }
+
+      const callbackName = 'afterGasCallback_' + Date.now();
+      const script = document.createElement('script');
+
+      window[callbackName] = function(data) {
+        afterData = Array.isArray(data) ? data.reverse() : [];
+        renderAfterLogs();
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.onerror = function() {
+        container.innerHTML = '<p style="text-align:center; color:#ff4d4f; padding:24px;">読み込みに失敗しました。時間をおいて再読み込みしてください。</p>';
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.src = AFTER_SCHOOL_API_URL + '?callback=' + callbackName + '&t=' + Date.now();
+      document.body.appendChild(script);
+    }
+
+    async function syncAfterToSheet(payload) {
+      try {
+        await fetch(AFTER_SCHOOL_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('放課後保存エラー:', e);
+      }
+    }
+
+    function renderAfterLogs() {
+      const container = document.getElementById('afterList');
+      const countEl = document.getElementById('afterCount');
+      countEl.textContent = afterData.length;
+      container.innerHTML = '';
+
+      if (afterData.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#888; padding:24px;">放課後活動の記録がまだありません。「＋ 放課後を記録」から追加してね！</p>';
+        return;
+      }
+
+      afterData.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'after-card';
+
+        const memberTags = (item.members || []).map(m =>
+          `<span class="after-member-tag">${escapeHtml(m)}</span>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="after-card-header">
+            <span class="after-date-badge">${escapeHtml(item.date || '')}</span>
+            <button class="delete-btn" onclick="openAfterDeleteModal(${item.id})">🗑️ 削除</button>
+          </div>
+          <div class="after-members">${memberTags || '<span class="after-member-tag">メンバー未選択</span>'}</div>
+          <p class="after-desc">${escapeHtml(item.desc || '')}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openAfterModal() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('afterDateInput').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('afterDescInput').value = '';
+      document.querySelectorAll('#memberSelectGrid .member-toggle-btn').forEach(btn => {
+        btn.classList.remove('selected');
+      });
+      document.getElementById('afterModal').classList.add('active');
+    }
+
+    function closeAfterModal() {
+      document.getElementById('afterModal').classList.remove('active');
+    }
+
+    function toggleAfterMember(btn) {
+      btn.classList.toggle('selected');
+    }
+
+    async function createAfterLog() {
+      const date = document.getElementById('afterDateInput').value;
+      const desc = document.getElementById('afterDescInput').value.trim();
+      const selectedMembers = Array.from(
+        document.querySelectorAll('#memberSelectGrid .member-toggle-btn.selected')
+      ).map(btn => btn.getAttribute('data-member'));
+
+      if (!date) return alert('日付を選んでください！');
+      if (selectedMembers.length === 0) return alert('参加メンバーを1人以上選んでください！');
+      if (!desc) return alert('今日やったことを入力してください！');
+
+      const newItem = {
+        id: Date.now(),
+        date: date,
+        members: selectedMembers,
+        desc: desc
+      };
+
+      afterData.unshift(newItem);
+      renderAfterLogs();
+      closeAfterModal();
+      await syncAfterToSheet({ action: 'add', item: newItem });
+    }
+
+    function openAfterDeleteModal(id) {
+      pendingAfterDeleteId = id;
+      document.getElementById('afterDeletePasswordInput').value = '';
+      document.getElementById('afterDeletePasswordError').style.display = 'none';
+      document.getElementById('afterDeleteModal').classList.add('active');
+    }
+
+    function closeAfterDeleteModal() {
+      document.getElementById('afterDeleteModal').classList.remove('active');
+      pendingAfterDeleteId = null;
+    }
+
+    async function confirmAfterDelete() {
+      const pass = document.getElementById('afterDeletePasswordInput').value.trim();
+      if (pass === '3737') {
+        const targetId = pendingAfterDeleteId;
+        afterData = afterData.filter(item => String(item.id) !== String(targetId));
+        renderAfterLogs();
+        closeAfterDeleteModal();
+        await syncAfterToSheet({ action: 'delete', id: targetId });
+      } else {
+        document.getElementById('afterDeletePasswordError').style.display = 'block';
+      }
+    }
+
+    // =========================================
+    // ⚠ 課題データ（GASから読み込み・変更なし）
+    // =========================================
     let taskData = [];
 
     // スプレッドシート（GAS）からデータを読み込む（fetch優先＋JSONPフォールバック）
@@ -1134,6 +1476,7 @@ Sea：市工の魅力調べ
     document.addEventListener('DOMContentLoaded', () => {
       renderLogs('all');
       loadTasks();
+      loadAfterLogs();
     });
   </script>
 </body>
